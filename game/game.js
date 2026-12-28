@@ -1,21 +1,34 @@
 const cv = document.getElementById('c'), cx = cv.getContext('2d'), P = new URLSearchParams(location.search), T = RunnerSim.T;
 const A = {}, TOUCH = matchMedia('(pointer: coarse)').matches;
-async function img(src) {                  // three tries: a dropped request must not leave the game on a blank screen
-  for (let n = 0; ; n++) try { const i = new Image(); await new Promise((ok, no) => { i.onload = ok; i.onerror = no; i.src = n ? `${src}?r=${n}` : src; }); return i; /* onload, not decode(): decode() can wait forever in a background tab */ } catch (e) { if (n > 2) throw new Error('cannot load ' + src); await new Promise(r => setTimeout(r, 300 * (n + 1))); }
+async function img(src) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const image = new Image()
+    try {
+      await new Promise((resolve, reject) => {
+        image.onload = resolve
+        image.onerror = reject
+        image.src = Resources.url(src, attempt)
+      })
+      return image
+    } catch {
+      if (attempt === 2) throw new Error('Cannot load ' + src)
+      await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)))
+    }
+  }
 }
-async function loadAnim(k, f) { const m = await (await fetch(`assets/${f}.json`)).json(); A[k] = { ...m, img: await img(`assets/${f}.webp`) }; }
+async function loadAnim(k, f) { const m = await (await Resources.read(`assets/${f}.json`)).json(); A[k] = { ...m, img: await img(`assets/${f}.webp`) }; }
 
 const B = {};                         // city pieces: layout and sprite definitions
 async function loadBlock() {
-  B.meta = await (await fetch('assets/block/block.json')).json();
+  B.meta = await (await Resources.read('assets/block/block.json')).json();
   const job = [], get = (k, f) => job.push(img(f).then(i => { B[k] = i; }));
   for (const [n, m] of Object.entries(B.meta.houses)) { get(n + '_grey', `assets/toned/${n}_grey.webp`); if (m.painted) { get(n, `assets/toned/${n}.webp`); get(n + '_vivid', `assets/block/${n}.webp`); } }   // vivid = full colour, shown only as the reward
   for (const n of [...Object.keys(B.meta.kit), ...Object.keys(B.meta.people)]) get(n, `assets/block/${n}.webp`);
   for (const n of ['up', 'down']) { get(n + '_rail', `assets/toned/${n}_rail.webp`); get(n + '_grey_rail', `assets/toned/${n}_grey_rail.webp`); }   // stair rails, drawn again over the hero
   get('mid', 'assets/toned/mid.webp'); get('sky', 'assets/layer_sky.jpg'); get('far', 'assets/layer_far.webp'); get('road', 'assets/toned/road.jpg'); get('lamp', 'assets/fg_lamp.webp');
-  B.fw = await (await fetch('assets/far_windows.json')).json();
+  B.fw = await (await Resources.read('assets/far_windows.json')).json();
   get('cairo', 'assets/cairo/skyline.webp');
-  B.dogm = await (await fetch('assets/dog.json')).json(); for (const n of ['idle', 'bark']) get('dog_' + n, `assets/dog_${n}.webp`);
+  B.dogm = await (await Resources.read('assets/dog.json')).json(); for (const n of ['idle', 'bark']) get('dog_' + n, `assets/dog_${n}.webp`);
   await Promise.all(job); await Life.load();
 }
 function put(k, m, x, y, flip) {         // piece k with metadata m, its origin at screen x, y

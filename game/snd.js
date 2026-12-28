@@ -10,7 +10,7 @@ const Snd = (() => {
     bark: ['bark_0', 'bark_1'], wings: ['wings_1'], moped: ['moped_0'], bell: ['bell_0'], car: ['car_0'], steam: ['steam_0'] };
   // Files are fetched as soon as the page loads (fetch needs no key press), music first, so the music can start on the
   // very key that starts the game; only decoding waits for the AudioContext.
-  const pre = {}, fetchAB = f => (pre[f] ??= fetch(`assets/snd/${f}`).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }));
+  const pre = {}, fetchAB = f => (pre[f] ??= Resources.read(`assets/snd/${f}`).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }));
   if (!window.manual) { fetchAB('music.wav').catch(() => {}); fetchAB('amb.wav').catch(() => {}); fetchAB('town.wav').catch(() => {}); }
   async function init() {
     if (ac) { if (!paused && ac.state === 'suspended') ac.resume(); return; }

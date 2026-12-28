@@ -5,15 +5,15 @@ const Life = (() => {
   let lastFront = 0, sky = [], started = false, nextPaper = 2, nextRider = 1.5, nextWalker = 0.5, nextPlane = 4, puff = null;
   const hash = n => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
   async function load() {
-    const j = await (await fetch('assets/life/life.json')).json(); B.life = j.life; const job = [];
+    const j = await (await Resources.read('assets/life/life.json')).json(); B.life = j.life; const job = [];
     for (const n of Object.keys(j.life)) job.push(img(/^(rider|plane|balloon|news)/.test(n) ? `assets/toned/${n}.webp` : `assets/life/${n}.webp`).then(i => { B[n] = i; }));
     for (const [n, m] of Object.entries(j.cars)) {
       const s = n === 'micro' ? 0.74 : 0.84; B.meta.kit[n] = { x0: m.x0 * s, top: m.top * s, w: m.w * s, h: m.h * s, len: m.len * s };
       job.push(img(`assets/toned/${n}.webp`).then(i => { B[n] = i; }));
     }
-    B.res = await (await fetch('assets/residents.json')).json();
+    B.res = await (await Resources.read('assets/residents.json')).json();
     for (const n of Object.keys(B.res)) { for (const g of ['', '_grey']) job.push(img(g ? `assets/toned/res_${n}${g}.webp` : `assets/res_${n}${g}.webp`).then(i => { B['res_' + n + g] = i; })); job.push(img(`assets/toned/res_${n}_quiet.webp`).then(i => { B['res_' + n + '_quiet'] = i; })); }
-    B.walk = await (await fetch('assets/walkers.json')).json(); B.win = await (await fetch('assets/win/win.json')).json();
+    B.walk = await (await Resources.read('assets/walkers.json')).json(); B.win = await (await Resources.read('assets/win/win.json')).json();
     for (const n of Object.keys(B.walk)) for (const g of ['', '_grey']) job.push(img(`assets/toned/walk_${n}${g}.webp`).then(i => { B['walk_' + n + g] = i; }));
     for (const l of Object.values(B.win)) for (const m of l) job.push(img(`assets/toned/win/${m.k}.jpg`).then(i => { B['win_' + m.k] = i; }));
     await Promise.all(job);
