@@ -2,6 +2,12 @@
 // Uses the globals of street.html (cx, U, GY, HX, W, H, G, B, X, Y, clock, mode).
 const Life = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a), birds = [], papers = [], leaves = [], riders = [], walkers = [], seen = new Set();
+  const localWalkers = {
+    baladi: { w: 256, h: 256, px: 235, ax: 130, base: 237, n: 8, stride: 1.02 },
+    shopper: { w: 256, h: 256, px: 255, ax: 132, base: 239, n: 8, stride: 0.94 },
+  }
+  const footTraffic = ['baladi', 'shopper', 'kid', 'shopper', 'gent', 'baladi', 'lady']
+  let nextPerson = 0
   let lastFront = 0, sky = [], started = false, nextPaper = 2, nextRider = 1.5, nextWalker = 0.5, nextPlane = 4, puff = null;
   const hash = n => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
   async function load() {
@@ -15,6 +21,10 @@ const Life = (() => {
     for (const n of Object.keys(B.res)) { for (const g of ['', '_grey']) job.push(img(g ? `assets/toned/res_${n}${g}.webp` : `assets/res_${n}${g}.webp`).then(i => { B['res_' + n + g] = i; })); job.push(img(`assets/toned/res_${n}_quiet.webp`).then(i => { B['res_' + n + '_quiet'] = i; })); }
     B.walk = await (await Resources.read('assets/walkers.json')).json(); B.win = await (await Resources.read('assets/win/win.json')).json();
     for (const n of Object.keys(B.walk)) for (const g of ['', '_grey']) job.push(img(`assets/toned/walk_${n}${g}.webp`).then(i => { B['walk_' + n + g] = i; }));
+    Object.assign(B.walk, localWalkers)
+    for (const name of Object.keys(localWalkers)) {
+      job.push(img(`assets/cairo/${name}.webp`).then(sprite => { B['walk_' + name] = sprite }))
+    }
     for (const l of Object.values(B.win)) for (const m of l) job.push(img(`assets/toned/win/${m.k}.jpg`).then(i => { B['win_' + m.k] = i; }));
     await Promise.all(job);
     puff = document.createElement('canvas'); puff.width = puff.height = 128;
@@ -27,6 +37,7 @@ const Life = (() => {
   }
   const frontBusy = () => cars.length + riders.length + walkers.length > 0;
   function reset() {
+    nextPerson = 0
     birds.length = papers.length = leaves.length = riders.length = walkers.length = 0; seen.clear(); sky = []; started = false;
     nextPlane = clock + 4; nextPaper = clock + 2; nextRider = clock + 9; nextWalker = clock + 3; cars.length = 0; nextCar = clock + 6;
   }
@@ -81,7 +92,9 @@ const Life = (() => {
     }
     // passers-by on the near pavement: they stroll the hero's way, so the bottom edge never moves faster than he does
     if (clock > nextWalker && play && !frontBusy() && !busy()) {
-      nextWalker = clock + rnd(8, 12); const free = Object.keys(B.walk).filter(n => !walkers.some(w => w.k === n)), k = free[Math.floor(Math.random() * free.length)], on = Math.random() < 0.4;
+      nextWalker = clock + rnd(4.5, 7)
+      const k = footTraffic[nextPerson++ % footTraffic.length]
+      const on = Boolean(localWalkers[k]) || Math.random() < 0.4
       if (!walkers.some(w => w.x > right - 1)) walkers.push({ k, x: right + 0.8, d: rnd(0, 9), on, paint: on ? 1 : 0 });
     }
     for (const w of walkers) { const v = B.walk[w.k].stride * (w.k === 'gent' ? 0.85 : 1.1); w.x += v * dt; w.d += v * dt; if (w.on) w.paint = Math.min(1, w.paint + dt / 0.5); }
@@ -142,10 +155,22 @@ const Life = (() => {
   }
   function drawWalkers() {                     // along the house fronts, behind the hero's lane; grey clay until a delivery nearby, then the LTX frames
     for (const w of walkers) {
+      if (localWalkers[w.k]) {
+        drawLocal(w.k, w.x, w.d)
+        continue
+      }
       const m = B.walk[w.k], k = U * 1.0 / m.px, x = X(w.x) - 0.06 * 0.45 * U, y = GY + 0.06 * 0.55 * U, i = Math.floor(w.d / m.stride * m.n) % m.n;
       cx.fillStyle = `rgba(${SHC},.22)`; cx.beginPath(); cx.ellipse(x, y, 0.24 * U, 0.045 * U, 0, 0, 7); cx.fill();
       swept(x - 0.45 * U, x + 0.45 * U, w.paint, p => cx.drawImage(B['walk_' + w.k + (p ? '' : '_grey')], i * m.w, 0, m.w, m.h, x - m.ax * k, y - m.base * k, m.w * k, m.h * k));
     }
+  }
+  function drawLocal(key, worldX, distance) {
+    const m = B.walk[key], scale = U / m.px
+    const frame = Math.floor(distance / m.stride * m.n) % m.n
+    const x = X(worldX), y = GY + 0.03 * U
+    shadow(x, y, 0.21 * U, 0.18)
+    cx.drawImage(B['walk_' + key], frame * m.w, 0, m.w, m.h,
+      x - m.ax * scale, y - m.base * scale, m.w * scale, m.h * scale)
   }
   function deliver() { for (const w of walkers) w.on = true; }
   return { busy, deliver, drawWalkers, drawWindows, load, reset, step, drawSky, drawBirds, drawSteam, drawFront };

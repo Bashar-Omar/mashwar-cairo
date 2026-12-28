@@ -9,6 +9,7 @@ const Cairo = (() => {
   ]
 
   const props = [
+    'cook', 'waiter', 'citrus',
     'khedival', 'deco', 'sabil', 'brick', 'canopy', 'kilim', 'oriel', 'balcony',
     'satellite', 'pigeons', 'laundry', 'bougainvillea', 'lanterns',
     'mashrabiya', 'balconies', 'ful', 'cafe', 'oranges', 'produce',
@@ -187,6 +188,21 @@ const Cairo = (() => {
     cx.drawImage(sprite, left, Y(y) - height, w, height)
   }
 
+  // One row per performance. Each square is anchored at the supporting foot.
+  const vendors = {
+    ful: { key: 'cook', sequence: [0, 0, 0, 1, 2, 2, 1, 0, 3, 0], offset: 0.28 },
+    cafe: { key: 'waiter', sequence: [0, 0, 0, 1, 2, 3, 3, 2, 1, 0], offset: 0.19 },
+    produce: { key: 'citrus', sequence: [0, 1, 2, 3, 3, 2, 1, 0, 0, 0], offset: 0.23 },
+  }
+  function vendor(stall, edge) {
+    const { key, sequence, offset } = vendors[stall]
+    const x = X(edge + offset)
+    const index = sequence[Math.floor((clock * 4 + edge) % sequence.length)]
+    const size = U * (stall === 'cafe' ? 1.04 : 0.99)
+    shadow(x, GY, 0.19 * U, 0.24)
+    cx.drawImage(B[key], index * 256, 0, 256, 256, x - size / 2, GY - size * 0.965, size, size)
+  }
+
   function market(h) {
     const intro = h.a < 0
     const { house, stall } = style(h)
@@ -197,10 +213,11 @@ const Cairo = (() => {
     if (intro) place('balconies', -4.1, -0.02, 2.62)
     place(house, left, -0.02, Math.min(2.75, 3.96 * B[house].width / B[house].height))
     cx.restore()
-    const x = intro && W <= H ? 1.0 : left - 0.12
-    if (X(x) > W || X(x + 2) < 0) return
+    const x = intro && W <= H ? 0.72 : left - 0.12
+    if (X(x) > W || X(x + 2.45) < 0) return
     const w = stall === 'cafe' ? 1.58 : 1.22
     shadow(X(x + w / 2), GY, w * U * 0.5, 0.32)
+    vendor(stall, x + w)
     place(stall, x, 0, w)
     if (stall === 'ful') steam(x + w * 0.51, w * B.ful.height / B.ful.width)
   }
