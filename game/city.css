@@ -1,0 +1,77 @@
+:root {
+  --ink: #123536;
+  --paper: #fff4d7;
+  --sun: #ffb32f;
+  font: bold 16px/1.55 Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  color: var(--ink);
+  background: #f9cc90;
+}
+* { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
+[hidden] { display:none !important }
+body { margin: 0; overflow: hidden; touch-action: none; height: 100dvh }
+canvas { display: block; width: 100%; height: 100%; touch-action: none }
+button, #area, #guide, #loading {
+  font: inherit;
+  padding: .48em 1em;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px var(--ink);
+  border-radius: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65em;
+}
+button { position: relative; cursor: pointer; touch-action: none; transition: transform .1s, background .15s }
+button:hover { background: #ffdf92 }
+button:focus-visible { outline: 4px solid white; outline-offset: 5px }
+button:active { transform: translateY(3px); box-shadow: 0 1px var(--ink) }
+#tools { position: fixed; z-index: 3; top: max(18px,env(safe-area-inset-top)); right: 18px; display: flex; gap: 10px }
+#tools button { width: 43px; height: 43px; padding: 8px }
+#tools button[aria-pressed="false"]::after { content: ""; position: absolute; width: 80%; height: 3px; border-radius: 4px; background: #b63b24; transform: rotate(-45deg) }
+svg { width: 100%; height: 100%; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round }
+#splash { position: fixed; inset: 4.5% 0 auto; display: grid; justify-items: center; gap: 1.6vh; pointer-events: none }
+#splash button { pointer-events: auto }
+h1, h2, p { margin: 0 }
+h1 { width: min(44vw, 76vh); transform-origin: 50% 82%; animation: reveal .56s cubic-bezier(.25,1.5,.4,1) both }
+#logo { width: 100%; display: block; animation: hover 4s ease-in-out infinite; filter: drop-shadow(0 7px 5px #40201933) }
+#guide { color: var(--paper); background: #143638ea; font-size: clamp(13px, 1.85vh, 18px); padding: .33em 1em; box-shadow: none; text-align: center; white-space: pre-line }
+.cta { font-size: clamp(19px, 3vh, 30px); padding: .36em 1.35em; color: var(--ink); background: var(--sun); border-width: 3px; box-shadow: 0 5px var(--ink), inset 0 3px #ffe280 }
+.cta span { font-size: .72em }
+#area { position: fixed; top: max(2.6vh,env(safe-area-inset-top)); left: 50%; translate: -50% 0; font-size: clamp(12px,1.9vh,18px); padding: .2em 1em; color: var(--paper); border-color: #fff3cf; background: #155657; box-shadow: 0 2px #102e34; pointer-events: none }
+#card { position: fixed; z-index: 2; top: 48%; left: 50%; translate: -50% -50%; width: min(415px,90vw); max-height: 81dvh; overflow: auto; text-align: center; border-radius: 28px; padding: 24px; border: 3px solid var(--ink); background: var(--paper); box-shadow: 0 7px var(--ink), 0 0 0 100vmax #0a172e69; touch-action: pan-y }
+#heading { font-size: 1.75rem }
+#stats { white-space: pre-line; line-height: 1.9; margin: 8px 0 19px }
+#continue { display: flex; margin: 0 auto 16px; font-size: 20px }
+#home, #retry { font-size: 14px; margin: 5px }
+#touch { position: fixed; inset-inline: max(5%, env(safe-area-inset-right)); bottom: max(6%,env(safe-area-inset-bottom)); display: flex; justify-content: space-between; direction: ltr; pointer-events: none }
+#touch button { min-width: 95px; height: 54px; pointer-events: auto; direction: rtl; font-size: 19px; opacity: .93 }
+#touch button.hot { background: #80ffbe; box-shadow: 0 3px var(--ink), 0 0 14px #f8ffbc }
+body[data-mode="play"] #tools { top: auto; bottom: max(3%,env(safe-area-inset-bottom)); right: 50%; translate: 50% 0 }
+@keyframes reveal { from { opacity:0; transform: translateY(-45px) scale(.6) rotate(-9deg) } }
+@keyframes hover { 50% { transform: translateY(-5px) rotate(-1deg) } }
+@media (max-aspect-ratio: 1/1) {
+  h1 { width: min(86vw,57vh) }
+  #splash { top: 10%; gap: 1.8vh }
+  #tools { top: max(12px,env(safe-area-inset-top)); right: 12px }
+  #tools button { width: 38px; height: 38px }
+  #touch { bottom: max(14%,env(safe-area-inset-bottom)) }
+  #guide { max-width: 94vw }
+  #area { top: max(1.7%, env(safe-area-inset-top)); font-size: 12px }
+}
+@media (max-height: 500px) {
+  #splash { top: 2%; gap: 2vh }
+  h1 { width: 61vh }
+  #guide { font-size: 12px }
+  .cta { font-size: 16px; padding: 5px 18px }
+  #tools button { width: 34px; height: 34px; padding: 6px }
+  #touch button { min-width: 78px; height: 43px }
+  #card { padding: 10px 15px; font-size: 13px }
+  #heading { font-size: 1.3rem }
+  #stats { margin-bottom: 9px }
+  #continue { margin-bottom: 6px; font-size: 16px }
+}
+@media (prefers-reduced-motion: reduce) {
+  #logo, h1 { animation: none }
+}
