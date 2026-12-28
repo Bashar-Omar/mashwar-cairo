@@ -71,6 +71,7 @@ const Controls = (() => {
     paused = value
     clear()
     Snd.pause(paused)
+    if (paused) draw()
     last = performance.now()
     sync()
   }
