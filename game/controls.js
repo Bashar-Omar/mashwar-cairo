@@ -5,6 +5,13 @@ const Controls = (() => {
   const throwKeys = new Set(['KeyX', 'Enter', 'ArrowRight', 'KeyD'])
   const held = new Set()
   let paused = false
+  let outfits = false
+  function showOutfit() {
+    const name = Wardrobe.nile ? 'تركواز' : 'أحمر'
+    el('fabric').textContent = name
+    el('outfit').dataset.color = Wardrobe.nile ? 'nile' : 'red'
+    el('outfit').setAttribute('aria-label', 'غيّر الجاكت، الحالي ' + name)
+  }
   let routeSeed
   let touch = matchMedia('(pointer: coarse)').matches
 
@@ -24,6 +31,8 @@ const Controls = (() => {
     const title = mode === 'title'
     const over = mode === 'over'
     document.body.dataset.mode = paused ? 'paused' : mode
+    el('outfit').hidden = !title || !outfits
+    showOutfit()
     el('splash').hidden = !title
     el('tools').hidden = !window.ready
     el('loading').hidden = !!window.ready
@@ -127,6 +136,11 @@ const Controls = (() => {
     click('continue', () => paused ? pause(false) : run())
     click('retry', () => run(routeSeed))
     click('home', home)
+    click('outfit', () => {
+      Wardrobe.toggle()
+      showOutfit()
+      draw()
+    })
     click('music', () => audio('music'))
     click('sound', () => audio('mute'))
     click('pause', () => pause(true))
@@ -166,5 +180,5 @@ const Controls = (() => {
     el('play').textContent = 'إعادة التحميل'
     el('play').onclick = () => location.reload()
   }
-  return { setup, sync, failed, hud, get paused() { return paused } }
+  return { enableOutfits(value) { outfits = value }, setup, sync, failed, hud, get paused() { return paused } }
 })()

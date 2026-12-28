@@ -347,7 +347,7 @@ function draw() {
   const blink = G.invuln > 0 && hitT > A.hit.frames / A.hit.fps;
   if (blink) cx.globalAlpha = 0.55;                           // steady see-through instead of flashing
   const sq = landT < 0.14 && !G.air ? 1 - landT / 0.14 : 0; cx.save(); cx.translate(hx, ey(hy, hz)); cx.scale(1 + 0.06 * sq, 1 - 0.08 * sq); cx.translate(-hx, -ey(hy, hz));
-  cx.drawImage(a.img, fi * a.w, 0, a.w, a.h, hx - a.anchor_x * s, ey(hy, hz) - a.baseline * s, a.w * s, a.h * s); cx.restore(); cx.globalAlpha = 1;
+  cx.drawImage(Wardrobe.sprite(a), fi * a.w, 0, a.w, a.h, hx - a.anchor_x * s, ey(hy, hz) - a.baseline * s, a.w * s, a.h * s); cx.restore(); cx.globalAlpha = 1;
   railsOver(hx - a.anchor_x * s, ey(hy, hz) - a.baseline * s, a.w * s, a.h * s);
   drawTraffic();                               // cars drive nearer the camera than the pavement, so they cover the courier too
   if (mode === 'play' && !TOUCH && !G.air) {
@@ -447,8 +447,10 @@ async function boot() {
   const animations = ['run', 'idle', 'jump', 'hit', 'throw', 'up', 'down']
   await Promise.all([loadBlock(), ...animations.map(key => loadAnim(key, key === 'run' ? 'run_p30' : key))])
   await document.getElementById('logo').decode()
+  const outfits = Wardrobe.prepare(A)
   window.ready = true
   last = performance.now()
+  Controls.enableOutfits(outfits)
   Controls.sync()
   draw()
   requestAnimationFrame(frame)

@@ -75,3 +75,16 @@ body[data-mode="play"] #tools { top: auto; bottom: max(3%,env(safe-area-inset-bo
 @media (prefers-reduced-motion: reduce) {
   #logo, h1 { animation: none }
 }
+
+#outfit {
+  position: fixed; z-index: 3; top: max(18px,env(safe-area-inset-top)); left: 18px;
+  padding: 4px 12px; gap: 7px; height: 43px; font-size: 15px;
+}
+#outfit svg { width: 22px; fill: #13858e; stroke-width: 1.6 }
+#outfit[data-color="red"] svg { fill: #e35331 }
+@media (max-width: 540px), (max-height: 490px) {
+  #outfit { height: 35px; padding: 5px; left: 10px }
+  #fabric { display: none }
+  body[data-mode="title"] #tools { gap: 5px; right: 10px }
+  body[data-mode="title"] #tools button { width: 35px; height: 35px; padding: 6px }
+}
