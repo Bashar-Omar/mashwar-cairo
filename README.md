@@ -4,6 +4,12 @@
 
 حقيبة فيها خمس طرود، وشارع طويل ما بيقفش. اطلع على السطوح، انط على المظلات، وارمي الطرد لما الدائرة تنوّر حوالين الزبون. تلات توصيلات ورا بعض بيرجّعوا اللون للبيت الرمادي.
 
+## من وسط البلد للدرب الأحمر
+
+كل ميدان بيفتح على حي جديد. هتعدّي على عمارات وسط البلد، وبلكونات باب اللوق، وسوق العتبة، وسبيل الحسين، ومشربيات الجمالية، وسجاد الدرب الأحمر. بياع العيش والمارة على الرصيف جزء من المشهد، والزبون اللي مستني الطرد هتلاقي عليه علامة.
+
+من زر القميص في شاشة البداية، اختار الجاكت التركواز أو الأحمر. اللعبة بتحفظ اختيارك على جهازك لو المتصفح بيسمح.
+
 ## إزاي تلعب؟
 
 | الحركة | كيبورد | موبايل |
@@ -42,6 +48,7 @@ Open `dist/Mashwar-Cairo.html` directly for offline play. To replay a specific s
 | `game/simulation.js` | Seeded generation, movement, collisions, deliveries and scoring |
 | `game/game.js` | Camera, rendering, animation frames and scene composition |
 | `game/cairo.js` | Cairo streets, traffic selection, rooftop details and animated storefronts |
+| `game/wardrobe.js` | Cached fabric colours for the seven courier animations |
 | `game/life.js` | Street traffic, walkers, birds, steam and animated windows |
 | `game/snd.js` | Audio mixing, positional effects, music and ambience |
 | `game/controls.js` | Pointer and keyboard input, pause, retry and settings |
