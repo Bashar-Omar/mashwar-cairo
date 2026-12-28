@@ -1,6 +1,33 @@
 // Environment-only Cairo details. World coordinates stay locked to the shop
 // apertures while the original window and character animations run underneath.
 const Cairo = (() => {
+  // Width in courier heights. All four textures are trimmed to the tyre line.
+  const widths = { taxi: 2.08, tuktuk: 1.55, microbus: 2.42, watermelon: 2.08 }
+  const traffic = [
+    'taxi', 'microbus', 'watermelon', 'tuktuk', 'flower', 'icecream',
+    'microbus', 'taxi', 'movers', 'watermelon', 'tuktuk', 'micro', 'bus', 'cabrio',
+  ]
+
+  async function load() {
+    await Promise.all(Object.entries(widths).map(async ([name, w]) => {
+      const sprite = await img(`assets/cairo/${name}.webp`)
+      const h = w * sprite.height / sprite.width
+      B[name] = sprite
+      B.meta.kit[name] = { w, h, len: w, x0: 0, top: h }
+    }))
+  }
+
+  // The driver pulls away on Start. Keep the entire departure ahead of the
+  // first jump, even on a narrow phone. This vehicle never enters the sim.
+  function introRide() {
+    const elapsed = mode === 'title' ? 0 : tOut
+    if (elapsed >= 1) return
+    const z = 1.98
+    const left = W * (W > H ? 0.66 : 0.6) + elapsed ** 2 * W * 0.55
+    const x = G.x + (left - HX) / U + (z + 0.72) * SH
+    drawCar({ kind: 'tuktuk', x, z, len: widths.tuktuk })
+  }
+
   const districts = ['وسط البلد', 'باب اللوق', 'العتبة', 'الحسين', 'الجمالية', 'الدرب الأحمر']
   const shops = {
     up: [
@@ -111,5 +138,5 @@ const Cairo = (() => {
       cx.restore()
     }
   }
-  return { front, squares, district: x => districts[Math.floor(x / 42) % districts.length] }
+  return { load, introRide, vehicle: index => traffic[index % traffic.length], front, squares, district: x => districts[Math.floor(x / 42) % districts.length] }
 })()

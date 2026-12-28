@@ -27,6 +27,7 @@ async function loadBlock() {
   for (const n of ['up', 'down']) { get(n + '_rail', `assets/toned/${n}_rail.webp`); get(n + '_grey_rail', `assets/toned/${n}_grey_rail.webp`); }   // stair rails, drawn again over the hero
   get('mid', 'assets/toned/mid.webp'); get('sky', 'assets/layer_sky.jpg'); get('far', 'assets/layer_far.webp'); get('road', 'assets/toned/road.jpg'); get('lamp', 'assets/fg_lamp.webp');
   B.fw = await (await Resources.read('assets/far_windows.json')).json();
+  job.push(Cairo.load());
   get('cairo', 'assets/cairo/skyline.webp');
   B.dogm = await (await Resources.read('assets/dog.json')).json(); for (const n of ['idle', 'bark']) get('dog_' + n, `assets/dog_${n}.webp`);
   await Promise.all(job); await Life.load();
@@ -121,6 +122,7 @@ function drawRoad() {
 }
 function drawTraffic() {                       // the road is nearer the camera than the pavement, so cars cover dogs, people and props
   for (const c of [...cars].sort((p, q) => p.z - q.z)) drawCar(c);
+  Cairo.introRide();
   Life.drawFront(); Life.drawSteam();
   const g = cx.createLinearGradient(0, H * 0.93, 0, H); g.addColorStop(0, 'rgba(40,44,52,0)'); g.addColorStop(1, 'rgba(40,44,52,.28)'); cx.fillStyle = g; cx.fillRect(0, H * 0.93, W, H);
 }
@@ -130,8 +132,8 @@ function moveCars(dt) {
   for (const c of cars) c.x += c.k * RunnerSim.BASE * (mode === 'play' ? Math.max(0.25, G.speedK) : 0.25) * dt;
   for (let i = cars.length - 1; i >= 0; i--) if (cars[i].x < G.x - HX / U - 4 || cars[i].x > G.x + W / U + 4) cars.splice(i, 1);
   if (cars.length || clock < nextCar || mode !== 'play' || Life.busy()) return;
-  nextCar = clock + 9 + Math.random() * 4; carN++;
-  const lane = carN % 2, pool = lane ? ['icecream', 'bus', 'movers'] : ['cabrio', 'flower', 'micro'], kind = pool[Math.floor(carN / 2) % 3];
+  nextCar = clock + 9 + Math.random() * 4;
+  const lane = (carN + 1) % 2, kind = Cairo.vehicle(carN++);
   Snd.play('car', { pan: 0.4, gap: 3 });
   cars.push({ x: G.x + (W - HX) / U + 1.2, k: 0.5, lane, z: lane ? 1.98 : 1.2, kind, len: B.meta.kit[kind].len });
 }
