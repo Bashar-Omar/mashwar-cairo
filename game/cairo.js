@@ -9,6 +9,7 @@ const Cairo = (() => {
   ]
 
   const props = [
+    'khedival', 'deco', 'sabil', 'brick', 'canopy', 'kilim', 'oriel', 'balcony',
     'satellite', 'pigeons', 'laundry', 'bougainvillea', 'lanterns',
     'mashrabiya', 'balconies', 'ful', 'cafe', 'oranges', 'produce',
   ]
@@ -36,7 +37,49 @@ const Cairo = (() => {
     drawCar({ kind: 'tuktuk', x, z, len: widths.tuktuk })
   }
 
-  const districts = ['وسط البلد', 'باب اللوق', 'العتبة', 'الحسين', 'الجمالية', 'الدرب الأحمر']
+  // A square starts a district. Remember each generated block by identity so
+  // retiring offscreen houses never renumbers the visible neighbourhood.
+  const districts = [
+    { name: 'وسط البلد', house: 'khedival', trim: 'balcony', ink: '#77333c', stall: 'ful' },
+    { name: 'باب اللوق', house: 'deco', trim: 'canopy', ink: '#126761', stall: 'cafe' },
+    { name: 'العتبة', house: 'balconies', trim: 'market', ink: '#993d21', stall: 'produce' },
+    { name: 'الحسين', house: 'sabil', trim: 'arcade', ink: '#195669', stall: 'cafe' },
+    { name: 'الجمالية', house: 'mashrabiya', trim: 'oriel', ink: '#724330', stall: 'ful' },
+    { name: 'الدرب الأحمر', house: 'brick', trim: 'kilim', ink: '#882f2c', stall: 'produce' },
+  ]
+  const blocks = new WeakMap()
+  function indexBlocks(houses) {
+    let index = -1
+    for (const h of houses) {
+      if (blocks.has(h)) index = blocks.get(h)
+      else {
+        if (h.type === 'open' || index < 0) index = (index + 1) % districts.length
+        blocks.set(h, index)
+      }
+    }
+  }
+  const style = h => districts[blocks.get(h) ?? 0]
+  function district(x) {
+    const h = G.houses.findLast(block => block.a <= x)
+    return style(h).name
+  }
+
+  function details(h) {
+    const trim = style(h).trim
+    const windows = h.art === 'up' ? [7.95, 9.45, 10.95]
+      : h.art === 'down' ? [0.92, 2.53] : [0.9, 2.52, 4.2, 5.82, 7.45, 9.1]
+    for (const [i, center] of windows.entries()) {
+      const x = h.a + center
+      // Leave openings between ornaments for the window animations.
+      if (trim === 'balcony' && i % 2 === 1) place('balcony', x - 0.39, 1.44, 0.78)
+      if (trim === 'canopy') place('canopy', x - 0.6, 2.23, 1.2)
+      if (trim === 'market' && i % 2 === 0) place('canopy', x - 0.67, 2.08, 1.34)
+      if (trim === 'arcade' && i % 2 === 0) place('oriel', x - 0.45, 1.48, 0.9)
+      if (trim === 'oriel' && i % 3 !== 1) place('oriel', x - 0.51, 1.43, 1.02)
+      if (trim === 'kilim' && i % 2 === 0) place('kilim', x - 0.37, 1.29, 0.74)
+    }
+  }
+
   const shops = {
     up: [
       [5.6, 1.163, 1.94, '#195664', ['فوانيس الحسين', 'فوانيس المعز', 'قفازات النصر']],
@@ -53,7 +96,7 @@ const Cairo = (() => {
 
   const boards = new Map()
   function sign(label, color, lit) {
-    const key = label + Number(lit)
+    const key = label + color + Number(lit)
     if (boards.has(key)) return boards.get(key)
     const tile = document.createElement('canvas')
     tile.width = 540
@@ -107,7 +150,7 @@ const Cairo = (() => {
   function front(h, lit) {
     const variant = Math.floor(h.a / 32) % 3
     for (const [x, z, w, color, names] of shops[h.art] || []) {
-      const board = sign(names[variant], color, lit)
+      const board = sign(names[variant], x < 7 ? style(h).ink : color, lit)
       cx.drawImage(board, X(h.a + x - w / 2), Y(z + 0.14), U * w, 0.295 * U)
     }
     // Keep the drying line clear of the vent and the customer. The same clip
@@ -115,6 +158,7 @@ const Cairo = (() => {
     const roof = h.a
     cx.save()
     if (!lit) cx.filter = 'grayscale(1)'
+    details(h)
     if (h.art === 'flat') {
       place('bougainvillea', roof + 2.12, 1.36, 0.82)
       place('bougainvillea', roof + 7.58, 1.32, 0.96)
@@ -145,20 +189,20 @@ const Cairo = (() => {
 
   function market(h) {
     const intro = h.a < 0
-    const cafe = !intro && Math.floor(h.a / 10) % 2 === 0
+    const { house, stall } = style(h)
     const left = intro ? (W > H ? 5.16 : 4.15) : h.b - 2.85
     // Frame the view of the tower. These distant facades have no playable roofs.
     cx.save()
     cx.globalAlpha = 0.88
     if (intro) place('balconies', -4.1, -0.02, 2.62)
-    place(cafe ? 'balconies' : 'mashrabiya', left, -0.02, 2.55)
+    place(house, left, -0.02, Math.min(2.75, 3.96 * B[house].width / B[house].height))
     cx.restore()
     const x = intro && W <= H ? 1.0 : left - 0.12
     if (X(x) > W || X(x + 2) < 0) return
-    const w = cafe ? 1.78 : 1.28
+    const w = stall === 'cafe' ? 1.58 : 1.22
     shadow(X(x + w / 2), GY, w * U * 0.5, 0.32)
-    place(cafe ? 'cafe' : 'ful', x, 0, w)
-    if (!cafe) steam(x + w * 0.51, w * B.ful.height / B.ful.width)
+    place(stall, x, 0, w)
+    if (stall === 'ful') steam(x + w * 0.51, w * B.ful.height / B.ful.width)
   }
 
   function steam(x, y) {
@@ -212,6 +256,6 @@ const Cairo = (() => {
   return {
     load, obstacles, introRide, front, squares,
     vehicle: index => traffic[index % traffic.length],
-    district: x => districts[Math.floor(x / 42) % districts.length],
+    indexBlocks, district, style,
   }
 })()

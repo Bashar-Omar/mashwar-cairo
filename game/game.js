@@ -299,6 +299,7 @@ function heroFrame() {
   return [A.run, Math.floor(Math.max(0, G.x) / T.STRIDE * A.run.frames) % A.run.frames];
 }
 function draw() {
+  Cairo.indexBlocks(G.houses);
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
   cx.fillStyle = '#9bb6d5'; cx.fillRect(0, 0, W, H);
   const hb = Math.max(GY / 0.738, H * 0.95), y0 = GY - 0.738 * hb;
