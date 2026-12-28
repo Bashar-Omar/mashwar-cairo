@@ -36,9 +36,23 @@ const Life = (() => {
     return G.aim() || G.shots.length || G.houses.some(h => h.painting && h.paint < 1) || G.people.some(p => p.done && p.t0 !== undefined && clock - p.t0 < 1.2) || G.obs.some(o => Math.abs(o.y - G.y) < 0.3 && o.x > G.x && o.x < G.x + 2);
   }
   const frontBusy = () => cars.length + riders.length + walkers.length > 0;
+  // The first passer-by walks through the title scene and keeps going on Play.
+  // Use world speed for both translation and the foot cycle.
+  function welcome() {
+    const span = W / U + 1.6
+    const distance = clock * 0.93 + span * (W > H ? 0.44 : 0.12)
+    const k = Math.floor(distance / span) % 2 === 0 ? 'baladi' : 'shopper'
+    return { k, x: distance % span - HX / U - 0.8, d: distance, on: true, paint: 1 }
+  }
+
   function reset() {
     nextPerson = 0
     birds.length = papers.length = leaves.length = riders.length = walkers.length = 0; seen.clear(); sky = []; started = false;
+    if (mode === 'title') {
+      const guest = welcome()
+      walkers.push(guest)
+      nextPerson = guest.k === 'baladi' ? 1 : 0
+    }
     nextPlane = clock + 4; nextPaper = clock + 2; nextRider = clock + 9; nextWalker = clock + 3; cars.length = 0; nextCar = clock + 6;
   }
   function spr(k, x, y, o = {}) {              // x, y = bottom centre (or centre with o.mid), size in hero heights
@@ -97,7 +111,16 @@ const Life = (() => {
       const on = Boolean(localWalkers[k]) || Math.random() < 0.4
       if (!walkers.some(w => w.x > right - 1)) walkers.push({ k, x: right + 0.8, d: rnd(0, 9), on, paint: on ? 1 : 0 });
     }
-    for (const w of walkers) { const v = B.walk[w.k].stride * (w.k === 'gent' ? 0.85 : 1.1); w.x += v * dt; w.d += v * dt; if (w.on) w.paint = Math.min(1, w.paint + dt / 0.5); }
+    if (mode === 'title') {
+      walkers[0] = welcome()
+    } else {
+      for (const w of walkers) {
+        const speed = localWalkers[w.k] ? 0.93 : B.walk[w.k].stride * (w.k === 'gent' ? 0.85 : 1.1)
+        w.x += speed * dt
+        w.d += speed * dt
+        if (w.on) w.paint = Math.min(1, w.paint + dt / 0.5)
+      }
+    }
     for (let i = walkers.length - 1; i >= 0; i--) if (walkers[i].x < G.x - HX / U - 1.2) walkers.splice(i, 1);
     for (const r of riders) { r.t += dt; r.x += r.v * RunnerSim.BASE * (play ? Math.max(0.3, G.speedK) : 0.3) * dt; }
     for (let i = riders.length - 1; i >= 0; i--) if (riders[i].x < G.x - HX / U - 2 || riders[i].x > right + 2) riders.splice(i, 1);
