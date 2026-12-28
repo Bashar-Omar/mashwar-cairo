@@ -8,11 +8,16 @@ const Cairo = (() => {
     'microbus', 'taxi', 'movers', 'watermelon', 'tuktuk', 'micro', 'bus', 'cabrio',
   ]
 
+  const props = ['mashrabiya', 'balconies', 'ful', 'cafe', 'oranges', 'produce']
+  const obstacles = { crate: 'oranges', stall: 'produce' }
+
   async function load() {
-    await Promise.all(Object.entries(widths).map(async ([name, w]) => {
+    await Promise.all([...Object.keys(widths), ...props].map(async name => {
       const sprite = await img(`assets/cairo/${name}.webp`)
-      const h = w * sprite.height / sprite.width
       B[name] = sprite
+      const w = widths[name]
+      if (!w) return
+      const h = w * sprite.height / sprite.width
       B.meta.kit[name] = { w, h, len: w, x0: 0, top: h }
     }))
   }
@@ -108,10 +113,54 @@ const Cairo = (() => {
     cx.restore()
   }
 
+  // World-space bottom anchoring keeps every prop grounded when the camera rises.
+  function place(name, x, y, width) {
+    const left = X(x), w = width * U
+    if (left + w < 0 || left > W) return
+    const sprite = B[name], height = w * sprite.height / sprite.width
+    cx.drawImage(sprite, left, Y(y) - height, w, height)
+  }
+
+  function market(h) {
+    const intro = h.a < 0
+    const cafe = !intro && Math.floor(h.a / 10) % 2 === 0
+    const left = intro ? (W > H ? 5.16 : 4.15) : h.b - 2.85
+    // Frame the view of the tower. These distant facades have no playable roofs.
+    cx.save()
+    cx.globalAlpha = 0.88
+    if (intro) place('balconies', -4.1, -0.02, 2.62)
+    place(cafe ? 'balconies' : 'mashrabiya', left, -0.02, 2.55)
+    cx.restore()
+    const x = intro && W <= H ? 1.0 : left - 0.12
+    if (X(x) > W || X(x + 2) < 0) return
+    const w = cafe ? 1.78 : 1.28
+    shadow(X(x + w / 2), GY, w * U * 0.5, 0.32)
+    place(cafe ? 'cafe' : 'ful', x, 0, w)
+    if (!cafe) steam(x + w * 0.51, w * B.ful.height / B.ful.width)
+  }
+
+  function steam(x, y) {
+    cx.save()
+    cx.lineWidth = U * 0.027
+    cx.lineCap = 'round'
+    for (let i = 0; i < 3; i++) {
+      const t = (clock * 0.72 + i / 3) % 1
+      const px = X(x + 0.06 * Math.sin(6 * t + i)), py = Y(y + t * 0.48)
+      cx.strokeStyle = `rgba(255,250,235,${0.54 * Math.sin(Math.PI * t)})`
+      cx.beginPath()
+      cx.moveTo(px, py)
+      cx.bezierCurveTo(px - U * 0.13, py - U * 0.08, px + U * 0.11, py - U * 0.11, px, py - U * 0.18)
+      cx.stroke()
+    }
+    cx.restore()
+  }
+
   function squares() {
     const palette = ['#dd5431', '#f9ca54', '#22857d', '#ffedc0']
     for (const h of G.houses) {
-      if (h.type !== 'open' || h.a < 0 || X(h.a) > W || X(h.b) < 0) continue
+      if (h.type !== 'open' || X(h.a) > W || X(h.b) < 0) continue
+      market(h)
+      if (h.a < 0) continue
       const span = h.b - h.a
       cx.save()
       cx.translate(X(h.a), Y(3.1))
@@ -138,5 +187,5 @@ const Cairo = (() => {
       cx.restore()
     }
   }
-  return { load, introRide, vehicle: index => traffic[index % traffic.length], front, squares, district: x => districts[Math.floor(x / 42) % districts.length] }
+  return { load, obstacles, introRide, vehicle: index => traffic[index % traffic.length], front, squares, district: x => districts[Math.floor(x / 42) % districts.length] }
 })()

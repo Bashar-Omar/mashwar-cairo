@@ -225,6 +225,9 @@ function drawOb(o) {
     if (o.bark === undefined && o.x - G.x < 2.6 && o.x > G.x) { o.bark = clock; Snd.play('bark', { pan: 0.25, gap: 1 }); }
     const b = o.bark !== undefined && clock - o.bark < 5, m = B.dogm[b ? 'bark' : 'idle'], t = b ? clock - o.bark : clock + o.ph, i = Math.floor(t * m.fps) % m.n, k = U / m.px;
     cx.drawImage(B['dog_' + (b ? 'bark' : 'idle')], (i % m.cols) * m.w, Math.floor(i / m.cols) * m.h, m.w, m.h, x + o.w * U / 2 - m.ax * k, y - m.base * k, m.w * k, m.h * k);
+  } else if (Cairo.obstacles[o.kind]) {
+    // Trimmed market art follows the exact collision bounds, including after a hit.
+    cx.drawImage(B[Cairo.obstacles[o.kind]], x, y - o.h * U, o.w * U, o.h * U);
   } else put(o.kind, B.meta.kit[o.kind], x, y);
   cx.globalAlpha = 1;
 }
