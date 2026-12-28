@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar-EG" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#173639">
+  <meta name="description" content="مشوار في شوارع القاهرة. اطلع السلالم، انط على المظلات، ووصّل الطرود عشان ترجع اللون للحارة.">
+  <title>مشوار • شوارع القاهرة</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="city.css">
+  <link rel="preload" as="image" href="assets/cairo/mashwar.webp">
+</head>
+<body data-mode="loading">
+  <canvas id="c" dir="ltr" aria-label="مشوار، لعبة توصيل الطرود في القاهرة"></canvas>
+  <nav id="tools" hidden aria-label="إعدادات">
+    <button id="music" title="الموسيقى M" aria-label="الموسيقى" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path d="M9 18V6l11-3v13M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>
+    </button>
+    <button id="sound" title="الصوت N" aria-label="الصوت" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9q3 3 0 6M19 6q6 6 0 12"/></svg>
+    </button>
+    <button id="pause" title="توقيف مؤقت Esc" aria-label="توقيف مؤقت" hidden>
+      <svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg>
+    </button>
+  </nav>
+  <div id="area" hidden></div>
+  <main id="splash">
+    <h1><img id="logo" src="assets/cairo/mashwar.webp" alt="مشوار"></h1>
+    <div id="loading" role="status">بنجهّز الشارع…</div>
+    <button id="play" class="cta" hidden>ابدأ المشوار <span>◀</span></button>
+    <p id="guide" hidden></p>
+  </main>
+  <div id="touch" hidden>
+    <button id="jump">انط ↑</button>
+    <button id="toss">ارمي</button>
+  </div>
+  <aside id="card" hidden aria-live="polite">
+    <h2 id="heading"></h2>
+    <p id="stats"></p>
+    <button class="cta" id="continue"></button>
+    <button id="retry" hidden>نفس الشارع</button>
+    <button id="home">الرئيسية</button>
+  </aside>
+  <script src="resources.js"></script>
+  <script src="simulation.js"></script>
+  <script src="life.js"></script>
+  <script src="snd.js"></script>
+  <script src="cairo.js"></script>
+  <script src="controls.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

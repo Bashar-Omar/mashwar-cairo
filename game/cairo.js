@@ -1,0 +1,115 @@
+// Environment-only Cairo details. World coordinates stay locked to the shop
+// apertures while the original window and character animations run underneath.
+const Cairo = (() => {
+  const districts = ['وسط البلد', 'باب اللوق', 'العتبة', 'الحسين', 'الجمالية', 'الدرب الأحمر']
+  const shops = {
+    up: [
+      [5.6, 1.163, 1.94, '#195664', ['فتحي للأدوات', 'ورشة الأسطى', 'أدوات النصر']],
+      [10.5, 1.163, 1.86, '#933c2a', ['فرن بلدي', 'مخبز الصفا', 'عيش سخن']],
+    ],
+    flat: [
+      [1.60, 1.164, 2.1, '#29435a', ['راديو مصر', 'صوت البلد', 'راديو شريف']],
+      [6.30, 1.164, 2.1, '#15645c', ['قهوة رضا', 'قهوة الباشا', 'قهوة الميدان']],
+    ],
+    down: [
+      [5, 1.164, 1.95, '#724437', ['ساعات الفجر', 'ساعات بيومي', 'ساعات رمسيس']],
+    ],
+  }
+
+  const boards = new Map()
+  function sign(label, color, lit) {
+    const key = label + Number(lit)
+    if (boards.has(key)) return boards.get(key)
+    const tile = document.createElement('canvas')
+    tile.width = 540
+    tile.height = 84
+    const c = tile.getContext('2d')
+    const paper = lit ? '#ffe2a0' : '#ebe6dc'
+    c.fillStyle = lit ? '#502b24' : '#736e74'
+    c.fillRect(0, 0, 540, 84)
+    c.fillStyle = lit ? color : '#969399'
+    c.fillRect(2, 2, 536, 73)
+    c.strokeStyle = paper
+    c.lineWidth = 2
+    c.strokeRect(8, 7, 524, 62)
+    c.fillStyle = paper
+    c.textAlign = 'center'
+    c.font = 'bold 47px Tahoma, "Noto Sans Arabic", sans-serif'
+    c.fillText(label, 270, 51, 400)
+    for (const x of [40, 500]) {
+      c.save()
+      c.translate(x, 38)
+      c.rotate(Math.PI / 4)
+      c.fillRect(-8, -8, 16, 16)
+      c.restore()
+    }
+    boards.set(key, tile)
+    return tile
+  }
+
+  function front(h, lit) {
+    const variant = Math.floor(h.a / 32) % 3
+    for (const [x, z, w, color, names] of shops[h.art] || []) {
+      const board = sign(names[variant], color, lit)
+      cx.drawImage(board, X(h.a + x - w / 2), Y(z + 0.14), U * w, 0.295 * U)
+    }
+    if (h.art !== 'flat') return
+    // Aerials and a washing line sit just behind the roof edge.
+    cx.save()
+    cx.translate(X(h.a + 5.35), Y(2.82))
+    cx.scale(U, U)
+    cx.strokeStyle = lit ? '#6d5550' : '#807e80'
+    cx.lineWidth = 0.014
+    cx.beginPath()
+    cx.moveTo(0, 0)
+    cx.lineTo(0, -0.82)
+    cx.moveTo(0, -0.73)
+    cx.quadraticCurveTo(1.35, -0.36, 2.7, -0.73)
+    cx.lineTo(2.7, 0)
+    cx.stroke()
+    for (let i = 0; i < 5; i++) {
+      const x = 0.18 + 0.49 * i, t = x / 2.7
+      cx.save()
+      cx.translate(x, -0.73 + 0.74 * t * (1 - t))
+      cx.rotate(0.06 * Math.sin(clock * 2.6 + i))
+      cx.fillStyle = lit ? ['#f9d38b','#f7ead7','#a64e39','#207376','#f4c975'][i] : '#bbb8b6'
+      cx.fillRect(0, 0, 0.34, i % 2 ? 0.28 : 0.42)
+      cx.fillStyle = '#513f3526'
+      cx.fillRect(0.04, 0, 0.04, 0.27)
+      cx.restore()
+    }
+    cx.restore()
+  }
+
+  function squares() {
+    const palette = ['#dd5431', '#f9ca54', '#22857d', '#ffedc0']
+    for (const h of G.houses) {
+      if (h.type !== 'open' || h.a < 0 || X(h.a) > W || X(h.b) < 0) continue
+      const span = h.b - h.a
+      cx.save()
+      cx.translate(X(h.a), Y(3.1))
+      cx.scale(U, U)
+      cx.strokeStyle = 'rgba(54,37,40,.7)'
+      cx.lineWidth = 0.015
+      cx.beginPath()
+      cx.moveTo(0, 0)
+      cx.quadraticCurveTo(span / 2, 1.48, span, 0)
+      cx.stroke()
+      for (let i = 1; i < 20; i++) {
+        const t = i / 20
+        cx.save()
+        cx.translate(t * span, 2.96 * t * (1 - t))
+        cx.rotate(Math.atan(2.96 * (1 - 2 * t) / span))
+        cx.fillStyle = palette[i % 4]
+        cx.beginPath()
+        cx.moveTo(-0.13, 0)
+        cx.lineTo(0.13, 0)
+        cx.lineTo(Math.sin(clock * 3 + i * 0.32) * 0.065, 0.31)
+        cx.fill()
+        cx.restore()
+      }
+      cx.restore()
+    }
+  }
+  return { front, squares, district: x => districts[Math.floor(x / 42) % districts.length] }
+})()
