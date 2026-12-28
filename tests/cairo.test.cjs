@@ -56,3 +56,39 @@ test('the title vehicle exits without adding a traffic or collision entity', asy
     assert.ok(left(frames[1]) >= W)
   }
 })
+
+test('each new square starts a distinct district, even as the route scrolls', async () => {
+  const { art, context } = await street()
+  const Runner = require('../game/simulation.js')
+  const names = ['وسط البلد', 'باب اللوق', 'العتبة', 'الحسين', 'الجمالية', 'الدرب الأحمر']
+  for (const seed of [187, 23, 400]) {
+    const run = context.G = new Runner(seed)
+    const facades = new Set()
+    for (let i = 0; i < 7; i++) {
+      art.indexBlocks(run.houses)
+      const square = run.houses.find(h => h.type === 'open')
+      const style = art.style(square)
+      facades.add(style.house)
+      assert.equal(style.name, names[i % names.length])
+      assert.equal(art.district(square.a), style.name)
+      assert.equal(art.district(square.b + 1), style.name)
+      run.houses.splice(0, run.houses.indexOf(square) + 1)
+      run.gen()
+    }
+    assert.equal(facades.size, 6)
+  }
+})
+
+test('jacket changes preserve the parcel, transparency and original artwork', () => {
+  const pixels = new Uint8ClampedArray([198, 48, 20, 201, 213, 170, 114, 255])
+  const surface = { drawImage() {}, getImageData: () => ({ data: pixels }), putImageData() {} }
+  const context = { document: { createElement: () => ({ getContext: () => surface }) } }
+  const outfit = vm.runInNewContext(fs.readFileSync(path.join(game, 'wardrobe.js'), 'utf8') + '\nWardrobe', context)
+  const frame = { img: { width: 2, height: 1 } }
+  assert.equal(outfit.prepare([frame]), true)
+  assert.equal(outfit.sprite(frame), frame.nile)
+  assert.ok(pixels[2] > pixels[0])
+  assert.deepEqual([...pixels.slice(3)], [201, 213, 170, 114, 255])
+  outfit.toggle()
+  assert.equal(outfit.sprite(frame), frame.img)
+})
