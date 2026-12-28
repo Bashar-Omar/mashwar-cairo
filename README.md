@@ -41,7 +41,7 @@ Open `dist/Mashwar-Cairo.html` directly for offline play. To replay a specific s
 | --- | --- |
 | `game/simulation.js` | Seeded generation, movement, collisions, deliveries and scoring |
 | `game/game.js` | Camera, rendering, animation frames and scene composition |
-| `game/cairo.js` | Arabic shop signs, clotheslines, bunting and district names |
+| `game/cairo.js` | Cairo streets, traffic selection, rooftop details and animated storefronts |
 | `game/life.js` | Street traffic, walkers, birds, steam and animated windows |
 | `game/snd.js` | Audio mixing, positional effects, music and ambience |
 | `game/controls.js` | Pointer and keyboard input, pause, retry and settings |

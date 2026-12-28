@@ -1,10 +1,45 @@
 // Environment-only Cairo details. World coordinates stay locked to the shop
 // apertures while the original window and character animations run underneath.
 const Cairo = (() => {
+  // Width in courier heights. All four textures are trimmed to the tyre line.
+  const widths = { taxi: 2.08, tuktuk: 1.55, microbus: 2.42, watermelon: 2.08 }
+  const traffic = [
+    'taxi', 'microbus', 'watermelon', 'tuktuk', 'flower', 'icecream',
+    'microbus', 'taxi', 'movers', 'watermelon', 'tuktuk', 'micro', 'bus', 'cabrio',
+  ]
+
+  const props = [
+    'satellite', 'pigeons', 'laundry', 'bougainvillea', 'lanterns',
+    'mashrabiya', 'balconies', 'ful', 'cafe', 'oranges', 'produce',
+  ]
+  const obstacles = { crate: 'oranges', stall: 'produce' }
+
+  async function load() {
+    await Promise.all([...Object.keys(widths), ...props].map(async name => {
+      const sprite = await img(`assets/cairo/${name}.webp`)
+      B[name] = sprite
+      const w = widths[name]
+      if (!w) return
+      const h = w * sprite.height / sprite.width
+      B.meta.kit[name] = { w, h, len: w, x0: 0, top: h }
+    }))
+  }
+
+  // The driver pulls away on Start. Keep the entire departure ahead of the
+  // first jump, even on a narrow phone. This vehicle never enters the sim.
+  function introRide() {
+    const elapsed = mode === 'title' ? 0 : tOut
+    if (elapsed >= 1) return
+    const z = 1.98
+    const left = W * (W > H ? 0.66 : 0.6) + elapsed ** 2 * W * 0.55
+    const x = G.x + (left - HX) / U + (z + 0.72) * SH
+    drawCar({ kind: 'tuktuk', x, z, len: widths.tuktuk })
+  }
+
   const districts = ['وسط البلد', 'باب اللوق', 'العتبة', 'الحسين', 'الجمالية', 'الدرب الأحمر']
   const shops = {
     up: [
-      [5.6, 1.163, 1.94, '#195664', ['فتحي للأدوات', 'ورشة الأسطى', 'أدوات النصر']],
+      [5.6, 1.163, 1.94, '#195664', ['فوانيس الحسين', 'فوانيس المعز', 'قفازات النصر']],
       [10.5, 1.163, 1.86, '#933c2a', ['فرن بلدي', 'مخبز الصفا', 'عيش سخن']],
     ],
     flat: [
@@ -47,36 +82,97 @@ const Cairo = (() => {
     return tile
   }
 
+  function lanternShop(x, lit) {
+    const left = X(x + 4.66), top = Y(1.0), width = 1.88 * U, height = 0.665 * U
+    if (left > W || left + width < 0) return
+    cx.drawImage(B.lanterns, left, top, width, height)
+    if (!lit) return
+    // Local candlelight, clipped inside the glass. Each wick has its own phase.
+    cx.save()
+    cx.beginPath()
+    cx.rect(left, top, width, height)
+    cx.clip()
+    for (const t of [0.12, 0.31, 0.5, 0.70, 0.89]) {
+      const px = left + t * width, py = top + height * 0.59
+      const r = U * (0.21 + 0.035 * Math.sin(clock * 5 + 17 * t))
+      const glow = cx.createRadialGradient(px, py, 0, px, py, r)
+      glow.addColorStop(0, '#fff5b897')
+      glow.addColorStop(1, '#f7963000')
+      cx.fillStyle = glow
+      cx.fillRect(px - r, py - r, 2 * r, 2 * r)
+    }
+    cx.restore()
+  }
+
   function front(h, lit) {
     const variant = Math.floor(h.a / 32) % 3
     for (const [x, z, w, color, names] of shops[h.art] || []) {
       const board = sign(names[variant], color, lit)
       cx.drawImage(board, X(h.a + x - w / 2), Y(z + 0.14), U * w, 0.295 * U)
     }
-    if (h.art !== 'flat') return
-    // Aerials and a washing line sit just behind the roof edge.
+    // Keep the drying line clear of the vent and the customer. The same clip
+    // as the shopfront reveals each decoration when a delivery restores colour.
+    const roof = h.a
     cx.save()
-    cx.translate(X(h.a + 5.35), Y(2.82))
-    cx.scale(U, U)
-    cx.strokeStyle = lit ? '#6d5550' : '#807e80'
-    cx.lineWidth = 0.014
-    cx.beginPath()
-    cx.moveTo(0, 0)
-    cx.lineTo(0, -0.82)
-    cx.moveTo(0, -0.73)
-    cx.quadraticCurveTo(1.35, -0.36, 2.7, -0.73)
-    cx.lineTo(2.7, 0)
-    cx.stroke()
-    for (let i = 0; i < 5; i++) {
-      const x = 0.18 + 0.49 * i, t = x / 2.7
-      cx.save()
-      cx.translate(x, -0.73 + 0.74 * t * (1 - t))
-      cx.rotate(0.06 * Math.sin(clock * 2.6 + i))
-      cx.fillStyle = lit ? ['#f9d38b','#f7ead7','#a64e39','#207376','#f4c975'][i] : '#bbb8b6'
-      cx.fillRect(0, 0, 0.34, i % 2 ? 0.28 : 0.42)
-      cx.fillStyle = '#513f3526'
-      cx.fillRect(0.04, 0, 0.04, 0.27)
-      cx.restore()
+    if (!lit) cx.filter = 'grayscale(1)'
+    if (h.art === 'flat') {
+      place('bougainvillea', roof + 2.12, 1.36, 0.82)
+      place('bougainvillea', roof + 7.58, 1.32, 0.96)
+      place('pigeons', roof + 0.6, 2.78, 1.12)
+      const sway = Math.sin(clock * 2 + roof) * 0.022
+      cx.translate(0, Y(2.78))
+      cx.transform(1, 0, sway, 1, 0, 0)
+      cx.translate(0, -Y(2.78))
+      place('laundry', roof + 8.02, 2.78, 1.88)
+    } else if (h.art === 'up') {
+      if (variant !== 2) lanternShop(roof, lit)
+      place('satellite', roof + 8.35, 2.78, 1.02)
+      place('bougainvillea', roof + 8.86, 1.33, 0.85)
+    } else {
+      place('satellite', roof + 0.42, 2.78, 0.95)
+      place('bougainvillea', roof + 1.22, 1.31, 1.08)
+    }
+    cx.restore()
+  }
+
+  // World-space bottom anchoring keeps every prop grounded when the camera rises.
+  function place(name, x, y, width) {
+    const left = X(x), w = width * U
+    if (left + w < 0 || left > W) return
+    const sprite = B[name], height = w * sprite.height / sprite.width
+    cx.drawImage(sprite, left, Y(y) - height, w, height)
+  }
+
+  function market(h) {
+    const intro = h.a < 0
+    const cafe = !intro && Math.floor(h.a / 10) % 2 === 0
+    const left = intro ? (W > H ? 5.16 : 4.15) : h.b - 2.85
+    // Frame the view of the tower. These distant facades have no playable roofs.
+    cx.save()
+    cx.globalAlpha = 0.88
+    if (intro) place('balconies', -4.1, -0.02, 2.62)
+    place(cafe ? 'balconies' : 'mashrabiya', left, -0.02, 2.55)
+    cx.restore()
+    const x = intro && W <= H ? 1.0 : left - 0.12
+    if (X(x) > W || X(x + 2) < 0) return
+    const w = cafe ? 1.78 : 1.28
+    shadow(X(x + w / 2), GY, w * U * 0.5, 0.32)
+    place(cafe ? 'cafe' : 'ful', x, 0, w)
+    if (!cafe) steam(x + w * 0.51, w * B.ful.height / B.ful.width)
+  }
+
+  function steam(x, y) {
+    cx.save()
+    cx.lineWidth = U * 0.027
+    cx.lineCap = 'round'
+    for (let i = 0; i < 3; i++) {
+      const t = (clock * 0.72 + i / 3) % 1
+      const px = X(x + 0.06 * Math.sin(6 * t + i)), py = Y(y + t * 0.48)
+      cx.strokeStyle = `rgba(255,250,235,${0.54 * Math.sin(Math.PI * t)})`
+      cx.beginPath()
+      cx.moveTo(px, py)
+      cx.bezierCurveTo(px - U * 0.13, py - U * 0.08, px + U * 0.11, py - U * 0.11, px, py - U * 0.18)
+      cx.stroke()
     }
     cx.restore()
   }
@@ -84,7 +180,9 @@ const Cairo = (() => {
   function squares() {
     const palette = ['#dd5431', '#f9ca54', '#22857d', '#ffedc0']
     for (const h of G.houses) {
-      if (h.type !== 'open' || h.a < 0 || X(h.a) > W || X(h.b) < 0) continue
+      if (h.type !== 'open' || X(h.a) > W || X(h.b) < 0) continue
+      market(h)
+      if (h.a < 0) continue
       const span = h.b - h.a
       cx.save()
       cx.translate(X(h.a), Y(3.1))
@@ -111,5 +209,9 @@ const Cairo = (() => {
       cx.restore()
     }
   }
-  return { front, squares, district: x => districts[Math.floor(x / 42) % districts.length] }
+  return {
+    load, obstacles, introRide, front, squares,
+    vehicle: index => traffic[index % traffic.length],
+    district: x => districts[Math.floor(x / 42) % districts.length],
+  }
 })()
