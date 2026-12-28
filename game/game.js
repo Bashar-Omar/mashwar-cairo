@@ -56,11 +56,21 @@ function layer(im, k, mirror, base, hpx, drift = 0) {  // far layers: the strip'
   }
 }
 
-let W, H, U, GY, HX;                 // U = hero height in px. Smaller than on the roof (14 % of the screen, was 30 %)
+let W, H, U, GY, HX; // U is one courier height in canvas pixels.
+let hudTop, hudLeft, hudRight, compactHud;
 function resize() {
   const d = Math.min(2, devicePixelRatio || 1);
-  W = cv.width = Math.round(innerWidth * d); H = cv.height = Math.round(innerHeight * d);
+  W = cv.width = Math.round(cv.clientWidth * d);
+  H = cv.height = Math.round(cv.clientHeight * d);
+  const style = getComputedStyle(cv);
+  const inset = edge => (parseFloat(style.getPropertyValue('--safe-' + edge)) || 0) * d;
+  hudTop = inset('top');
+  hudLeft = inset('left');
+  hudRight = inset('right');
+  compactHud = (W / 2 - hudLeft) < 170 * Math.min(H / 535, W / 425) + 64 * d;
   U = Math.min(H * 0.165, W / 6.2); GY = W > H ? H * 0.715 : H * 0.6; HX = W * (W > H ? 0.26 : 0.2);
+  // Resizing clears the backing store. A paused game has no next frame to refill it.
+  if (window.ready && Controls.paused) draw();
 }
 addEventListener('resize', resize);
 
@@ -75,6 +85,9 @@ function start(seed) {
   seenClimb = seenJump = 0
   nextCar = clock + 5
   hudPulse = 0
+  note = null
+  focusX = 1.6
+  focusY = 0.6
   mode = 'play'
   Controls.sync()
 }
@@ -272,6 +285,11 @@ function tick(dt) {
   }
   Snd.frame();
   moveCars(dt); Life.step(dt);
+  for (const q of G.shots) {
+    const target = depthOf(q.x, Math.max(0, q.y - 1));
+    q.z ??= hz;
+    q.z += (target - q.z) * (1 - Math.pow(0.92, dt * 60));
+  }
   for (const f of fx) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'c') { f.vy -= 6 * dt; f.vx *= 0.985; f.r += dt * 9; } else f.vy *= 0.9; }
   for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t > fx[i].life) fx.splice(i, 1);
   if (mode === 'title') tIn += dt; else tOut += dt;
@@ -355,7 +373,7 @@ function draw() {
     if (o) keycap('Space', ex(o.x + o.w / 2, depthOf(o.x, o.y)), ey(o.y + o.h + 0.42, depthOf(o.x, o.y))); else if (nextStair && seenClimb < 2 && nextStair.x0 - G.x < 2.2) keycap('Space', X(nextStair.x0 + 0.1), Y(nextStair.y0 + 1.6));
   }
   for (const q of G.shots) {                                   // the parcel in flight leads the eye
-    q.z = q.z ?? hz; q.z += (depthOf(q.x, Math.max(0, q.y - 1)) - q.z) * 0.08; const SX = x => ex(x, q.z), SY = y => ey(y, q.z);
+    const SX = x => ex(x, q.z), SY = y => ey(y, q.z);
     for (let i = 5; i > 0; i--) { const t = i * 0.035, x = q.x - q.vx * t, y = q.y - q.vy * t - T.GRAV * t * t / 2; cx.fillStyle = `rgba(255,255,255,${0.5 - i * 0.08})`; cx.beginPath(); cx.arc(SX(x), SY(y), (0.1 - i * 0.012) * U, 0, 7); cx.fill(); }
     box(SX(q.x), SY(q.y), 0.36 * U, q.rot);
   }
@@ -380,15 +398,19 @@ function draw() {
     cx.globalCompositeOperation = 'source-over';
   }
   const u = Math.min(H / 535, W / 425);
+  if (Controls.paused) return;
   if (mode === 'play') {
     // three facts only: parcels left, three in a row repaint a house, score
-    box(34 * u, 36 * u, 26 * u, 0); sticker(`${G.parcels}`, 56 * u, 46 * u, 28 * u, { al: 'left', ow: 0.24 }); sticker(`${G.score}`, W - 24 * u, 46 * u, 30 * u, { al: 'right', ow: 0.24, c: '#ffd45c' });
-    if (mode === 'play') for (let i = 0; i < 3; i++) {
-      const on = i < Math.min(3, G.streak), q = (7 + (on && i === Math.min(3, G.streak) - 1 ? 4 * hudPulse : 0)) * u, x = 112 * u + i * 22 * u;
-      cx.beginPath(); cx.arc(x, 36 * u, q, 0, 7); if (on) { cx.fillStyle = G.streak >= 3 ? '#ffd27a' : '#fff'; cx.fill(); } else { cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 1.6 * u; cx.stroke(); }
+    cx.save();
+    cx.translate(hudLeft, hudTop);
+    box(34 * u, 36 * u, 26 * u, 0); sticker(`${G.parcels}`, 56 * u, 46 * u, 28 * u, { al: 'left', ow: 0.24 }); sticker(`${G.score}`, W - hudLeft - hudRight - 24 * u, 46 * u, 30 * u, { al: 'right', ow: 0.24, c: '#ffd45c' });
+    for (let i = 0; i < 3; i++) {
+      const on = i < Math.min(3, G.streak), q = (7 + (on && i === Math.min(3, G.streak) - 1 ? 4 * hudPulse : 0)) * u, x = ((compactHud ? 25 : 112) + i * 22) * u;
+      cx.beginPath(); cx.arc(x, (compactHud ? 73 : 36) * u, q, 0, 7); if (on) { cx.fillStyle = G.streak >= 3 ? '#ffd27a' : '#fff'; cx.fill(); } else { cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 1.6 * u; cx.stroke(); }
     }
+    cx.restore();
   }
-  if (note) sticker(note.s, W / 2, 86 * u, 18 * u, { ow: 0.28, hi: false, c: '#fff', a: Math.min(1, note.t * 3) });
+  if (note) sticker(note.s, W / 2, hudTop + 86 * u, 18 * u, { ow: 0.28, hi: false, c: '#fff', a: Math.min(1, note.t * 3) });
   Controls.hud(aimed, nextStair)
 }
 
